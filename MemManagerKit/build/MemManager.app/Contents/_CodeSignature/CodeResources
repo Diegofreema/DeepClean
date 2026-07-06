@@ -3,7 +3,12 @@
 <plist version="1.0">
 <dict>
 	<key>files</key>
-	<dict/>
+	<dict>
+		<key>Resources/AppIcon.icns</key>
+		<data>
+		vAzUAog5R9uTMhV2vTds8u5DIbk=
+		</data>
+	</dict>
 	<key>files2</key>
 	<dict>
 		<key>Library/LaunchDaemons/com.netpro.memmanager.helper.plist</key>
@@ -21,6 +26,13 @@
 			</data>
 			<key>requirement</key>
 			<string>identifier "com.netpro.memmanager.helper" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: Diego Eke (7FQ9T77266)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */</string>
+		</dict>
+		<key>Resources/AppIcon.icns</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			DfFKWoN9+WPUrtsxtcPGQUpkPyGdZTAVd7TUM9DlxzE=
+			</data>
 		</dict>
 	</dict>
 	<key>rules</key>

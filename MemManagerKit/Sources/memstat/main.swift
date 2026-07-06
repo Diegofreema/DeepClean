@@ -3,6 +3,37 @@ import MemManagerKit
 
 // Verification CLI: prints the memory breakdown so it can be diffed against `vm_stat`,
 // `sysctl vm.swapusage`, and Activity Monitor on the same machine.
+// `memstat scan <path>` prints a disk-usage breakdown diffable against `du -sh`.
+
+if CommandLine.arguments.count >= 2, CommandLine.arguments[1] == "scan" {
+    let path = CommandLine.arguments.count >= 3
+        ? CommandLine.arguments[2]
+        : FileManager.default.homeDirectoryForCurrentUser.path
+    let url = URL(fileURLWithPath: path)
+    let scanner = DiskScanner()
+    let start = Date()
+    let root = try scanner.scan(url) { p in
+        FileHandle.standardError.write(Data("\r  \(p.filesScanned) files, \(ByteFormat.disk(p.bytesScanned))   ".utf8))
+    }
+    FileHandle.standardError.write(Data("\r".utf8))
+    print("Scanned \(root.url.path) in \(String(format: "%.1fs", Date().timeIntervalSince(start)))")
+    print("  total:   \(ByteFormat.disk(root.size))  (\(root.size) bytes allocated — compare: du -sk)")
+    print("  files:   \(root.fileCount)")
+    print("  skipped: \(scanner.skippedDirectories) unreadable directories")
+    print("")
+    print("Biggest items")
+    for item in root.children.prefix(15) {
+        let size = ByteFormat.disk(item.size).padding(toLength: 10, withPad: " ", startingAt: 0)
+        print("  \(size) \(item.name)\(item.isDirectory ? "/" : "")")
+    }
+    print("")
+    print("Largest files")
+    for file in scanner.largestFiles.prefix(10) {
+        let size = ByteFormat.disk(file.size).padding(toLength: 10, withPad: " ", startingAt: 0)
+        print("  \(size) \(file.url.path)")
+    }
+    exit(0)
+}
 
 let snap = MemoryReader().snapshot()
 

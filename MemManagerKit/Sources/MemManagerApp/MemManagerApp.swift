@@ -26,16 +26,19 @@ struct MemManagerApp: App {
 struct RootView: View {
     @ObservedObject var monitor: MemoryMonitor
     @ObservedObject var helper: HelperManager
+    @StateObject private var diskScan = DiskScanModel()
     @State private var selection: Panel = .memory
 
     enum Panel: String, CaseIterable, Identifiable {
         case memory = "Memory"
         case processes = "Processes"
+        case space = "Disk Space"
         var id: String { rawValue }
         var symbol: String {
             switch self {
             case .memory: return "memorychip"
             case .processes: return "list.bullet.rectangle"
+            case .space: return "internaldrive"
             }
         }
     }
@@ -55,6 +58,7 @@ struct RootView: View {
             switch selection {
             case .memory: MemoryView(monitor: monitor, helper: helper)
             case .processes: ProcessListView(monitor: monitor)
+            case .space: SpaceView(model: diskScan)
             }
         }
     }

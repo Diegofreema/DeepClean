@@ -23,6 +23,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Library/
 cp .build/release/MemManagerApp    "$APP/Contents/MacOS/MemManager"
 cp .build/release/MemManagerHelper "$APP/Contents/MacOS/MemManagerHelper"
 
+# App icon (regenerate with scripts/make-icon.sh)
+if [ ! -f Resources/AppIcon.icns ]; then ./scripts/make-icon.sh; fi
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -31,6 +35,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
     <key>CFBundleName</key><string>MemManager</string>
     <key>CFBundleExecutable</key><string>MemManager</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
     <key>CFBundleVersion</key><string>1</string>

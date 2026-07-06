@@ -30,6 +30,7 @@ dropped**. Honest-observability product direction (no fake "boost" claims).
 | 2 | SwiftUI app: memory breakdown UI, honest Free Up flow | ✅ builds, runs stable |
 | +  | Menu-bar monitor (`MenuBarExtra`) | ✅ built |
 | +  | In-app helper install flow (SMAppService) | ✅ built; needs user approval to run purge |
+| +  | Disk Space panel (Space-Lens-style scanner) | ✅ built; scan total matches `du -sk` byte-for-byte; 7 tests |
 | — | Commit history | ⚠️ **nothing committed yet** (no commits on `main`) |
 
 ## Layout (`MemManagerKit/`)
@@ -37,15 +38,17 @@ dropped**. Honest-observability product direction (no fake "boost" claims).
 ```
 Sources/
   CSystemStats/       C shim: host_statistics64, sysctl, proc_pid_rusage, host_processor_info
-  MemManagerKit/      MemorySnapshot, MemoryReader, ProcessMemoryReader, CPUSampler, ByteFormat
+  MemManagerKit/      MemorySnapshot, MemoryReader, ProcessMemoryReader, CPUSampler, ByteFormat,
+                      DiskScanner (DiskItem tree, LargeFile, VolumeInfo)
   HelperShared/       XPC protocol (version/purge only), HelperClient, signing constants
   MemManagerHelper/   privileged root daemon (runs /usr/sbin/purge)
   spikectl/           Phase-0 CLI driver (register/status/version/purge)
-  memstat/            verification CLI (diff against vm_stat/top)
-  MemManagerApp/      SwiftUI app (window + MenuBarExtra + helper install flow)
-Tests/MemManagerKitTests/   8 XCTest cases
+  memstat/            verification CLI (diff against vm_stat/top; `memstat scan <path>` vs du)
+  MemManagerApp/      SwiftUI app (window + MenuBarExtra + helper install flow + SpaceView/DiskScanModel)
+Tests/MemManagerKitTests/   15 XCTest cases
 scripts/
-  make-app.sh         build+sign MemManager.app (embeds helper + daemon plist)
+  make-app.sh         build+sign MemManager.app (embeds helper + daemon plist + icon)
+  make-icon.sh        regenerate Resources/AppIcon.icns (drawn in code: make-icon.swift)
   make-spike-app.sh   build+sign the Phase-0 spike bundle
   spike-manual.sh     manual launchd bootstrap of the helper (dev proof; needs sudo)
   SPIKE.md            Phase-0 spike notes
@@ -56,8 +59,9 @@ scripts/
 ```sh
 cd MemManagerKit
 
-swift build && swift test          # library + 8 tests
+swift build && swift test          # library + 15 tests
 swift run memstat                  # print memory/CPU breakdown (compare to `vm_stat`, `top`)
+swift run memstat scan ~/Documents # disk-usage breakdown (compare to `du -sk`)
 
 ./scripts/make-app.sh              # build + sign MemManager.app (keychain prompt: "Always Allow")
 cp -R build/MemManager.app /Applications/ && open /Applications/MemManager.app
@@ -98,6 +102,13 @@ The app must live in **/Applications** for the SMAppService daemon to register.
   `Color(nsColor: .controlBackgroundColor)`.
 - **`proc_pid_rusage` is same-user only** without root — cross-user procs (e.g. WindowServer)
   are skipped in the consumer list. Expected; a privileged path could fill this later.
+- **`contentsOfDirectory(at:)` returns symlink-resolved child URLs** (`/var` → `/private/var`)
+  while the parent URL keeps its given form — and `resolvingSymlinksInPath()` *strips*
+  `/private` again. DiskScanner therefore rebuilds child URLs from the parent
+  (`appendingPathComponent`) so every tree URL is comparable. Don't "simplify" this away.
+- **Disk deletions are Trash-only** (`FileManager.trashItem`) — recoverable by design; the
+  app never offers permanent deletion. Some of `~/Library` (Mail, Safari) is TCC-gated:
+  scans count those as `skippedDirectories` and the UI suggests Full Disk Access.
 
 ## Recommended next steps
 
