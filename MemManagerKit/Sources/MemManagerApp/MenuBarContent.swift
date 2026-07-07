@@ -5,6 +5,7 @@ import MemManagerKit
 struct MenuBarContent: View {
     @ObservedObject var monitor: MemoryMonitor
     @ObservedObject var helper: HelperManager
+    @ObservedObject var battery: BatteryMonitor
     @Environment(\.openWindow) private var openWindow
     @State private var showFree = false
 
@@ -61,8 +62,12 @@ struct MenuBarContent: View {
     private var grid: some View {
         HStack(spacing: 8) {
             metric("RAM Free", ByteFormat.string(snap.free))
-            metric("Swap", snap.swapUsed == 0 ? "—" : ByteFormat.string(snap.swapUsed))
             metric("CPU", monitor.cpu.map { String(format: "%.0f%%", $0.totalUsage * 100) } ?? "—")
+            if battery.snapshot.isPresent {
+                metric("Battery", "\(battery.snapshot.percent)%")
+            } else {
+                metric("Swap", snap.swapUsed == 0 ? "—" : ByteFormat.string(snap.swapUsed))
+            }
         }
     }
 

@@ -13,6 +13,11 @@ final class MemoryMonitor: ObservableObject {
     @Published private(set) var cpu: CPUSample?
     @Published private(set) var uptime: TimeInterval = 0
 
+    /// Bounded rolling history (0...1 values) for the dashboard sparklines.
+    @Published private(set) var usedHistory: [MetricSample] = []
+    @Published private(set) var cpuHistory: [MetricSample] = []
+    private let historyLimit = 60
+
     /// Set the instant memory pressure escalates to warning/critical, so the UI can react
     /// immediately instead of waiting for the next poll. Cleared when pressure returns to
     /// normal.
@@ -99,6 +104,7 @@ final class MemoryMonitor: ObservableObject {
         snapshot = memReader.snapshot()
         cpu = cpuSampler.sample()
         uptime = SystemInfo.uptime()
+        recordHistory()
         // Process enumeration is the heavy part — only when a window/popover is watching.
         if foreground {
             if tick % 2 == 0 {
@@ -106,6 +112,14 @@ final class MemoryMonitor: ObservableObject {
             }
             tick += 1
         }
+    }
+
+    private func recordHistory() {
+        let now = Date()
+        usedHistory.append(MetricSample(time: now, value: snapshot.usedFraction))
+        if let cpu { cpuHistory.append(MetricSample(time: now, value: cpu.totalUsage)) }
+        if usedHistory.count > historyLimit { usedHistory.removeFirst(usedHistory.count - historyLimit) }
+        if cpuHistory.count > historyLimit { cpuHistory.removeFirst(cpuHistory.count - historyLimit) }
     }
 
     // MARK: - Free Up Memory

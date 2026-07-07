@@ -4,10 +4,12 @@ import SwiftUI
 struct MemManagerApp: App {
     @StateObject private var monitor = MemoryMonitor()
     @StateObject private var helper = HelperManager()
+    // Battery lives at the app level because both the window and the menu bar read it.
+    @StateObject private var battery = BatteryMonitor()
 
     var body: some Scene {
         Window("MemManager", id: "main") {
-            RootView(monitor: monitor, helper: helper)
+            RootView(monitor: monitor, helper: helper, battery: battery)
                 .frame(minWidth: 720, minHeight: 520)
                 .windowActivity { active in
                     active ? monitor.activate(.window) : monitor.deactivate(.window)
@@ -16,9 +18,9 @@ struct MemManagerApp: App {
         .defaultSize(width: 860, height: 620)
 
         MenuBarExtra {
-            MenuBarContent(monitor: monitor, helper: helper)
-                .onAppear { monitor.activate(.popover) }
-                .onDisappear { monitor.deactivate(.popover) }
+            MenuBarContent(monitor: monitor, helper: helper, battery: battery)
+                .onAppear { monitor.activate(.popover); battery.activate() }
+                .onDisappear { monitor.deactivate(.popover); battery.deactivate() }
         } label: {
             MenuBarLabel(monitor: monitor)
         }
@@ -29,12 +31,13 @@ struct MemManagerApp: App {
 struct RootView: View {
     @ObservedObject var monitor: MemoryMonitor
     @ObservedObject var helper: HelperManager
+    @ObservedObject var battery: BatteryMonitor
     @StateObject private var diskScan = DiskScanModel()
-    @StateObject private var battery = BatteryMonitor()
     @StateObject private var energy = EnergyMonitor()
-    @State private var selection: Panel = .memory
+    @State private var selection: Panel = .overview
 
     enum Panel: String, CaseIterable, Identifiable {
+        case overview = "Overview"
         case memory = "Memory"
         case processes = "Processes"
         case energy = "Energy"
@@ -43,6 +46,7 @@ struct RootView: View {
         var id: String { rawValue }
         var symbol: String {
             switch self {
+            case .overview: return "square.grid.2x2.fill"
             case .memory: return "memorychip"
             case .processes: return "list.bullet.rectangle"
             case .energy: return "bolt.circle.fill"
@@ -65,6 +69,8 @@ struct RootView: View {
             }
         } detail: {
             switch selection {
+            case .overview:
+                OverviewView(monitor: monitor, battery: battery, openDisk: { selection = .space })
             case .memory: MemoryView(monitor: monitor, helper: helper)
             case .processes: ProcessListView(monitor: monitor)
             case .energy: EnergyView(monitor: energy)
