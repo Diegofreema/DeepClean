@@ -36,14 +36,16 @@ if CommandLine.arguments.count >= 2, CommandLine.arguments[1] == "battery" {
 
 if CommandLine.arguments.count >= 2, CommandLine.arguments[1] == "energy" {
     let sampler = EnergySampler()
+    let c = sampler.coefficients
     _ = sampler.sample()                       // baseline
     Thread.sleep(forTimeInterval: 2.0)
     guard let rows = sampler.sample(limit: 15) else {
         print("energy: no reading"); exit(1)
     }
-    print("Per-app energy (approx.) — sampled over 2s, same-user processes only")
-    print("Relative estimate from CPU + wakeups (+disk). Excludes GPU/display/network.")
-    print("Not Activity Monitor's Energy Impact.\n")
+    print("Energy Impact — Activity Monitor's formula, sampled over 2s, same-user processes")
+    print("board: \(c.boardID ?? "?") · coefficients: \(c.sourceFile ?? "built-in fallback")")
+    print("weights: cpu=\(c.cpuTime) wakeup=\(c.cpuWakeups) qos_bg=\(c.qosBackground) disk_r=\(c.diskRead)")
+    print("Excludes per-process network (needs root); GPU weight is \(c.gpuTime).\n")
     let head = "  " + "PROCESS".padding(toLength: 26, withPad: " ", startingAt: 0)
         + "CPU%".padding(toLength: 8, withPad: " ", startingAt: 0)
         + "WKUPS/s".padding(toLength: 10, withPad: " ", startingAt: 0) + "IMPACT"
@@ -52,7 +54,7 @@ if CommandLine.arguments.count >= 2, CommandLine.arguments[1] == "energy" {
         let name = r.name.padding(toLength: 26, withPad: " ", startingAt: 0)
         let cpu = String(format: "%.0f%%", r.cpuCores * 100).padding(toLength: 8, withPad: " ", startingAt: 0)
         let wk = String(format: "%.0f", r.wakeupsPerSecond).padding(toLength: 10, withPad: " ", startingAt: 0)
-        let impact = String(format: "%.1f", r.energyScore * 100)
+        let impact = String(format: "%.1f", r.energyImpact)
         print("  \(name)\(cpu)\(wk)\(impact)")
     }
     exit(0)

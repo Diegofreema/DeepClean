@@ -1,8 +1,8 @@
 import SwiftUI
 import MemManagerKit
 
-/// Per-app energy panel: same-user processes ranked by an honest energy approximation.
-/// The disclaimer is always visible — this is deliberately *not* Activity Monitor's number.
+/// Per-app energy panel: same-user processes ranked by Energy Impact, computed with macOS's
+/// own per-model coefficients. The disclaimer is always visible — honest about what it omits.
 struct EnergyView: View {
     @ObservedObject var monitor: EnergyMonitor
 
@@ -22,11 +22,11 @@ struct EnergyView: View {
                         .monospacedDigit().foregroundStyle(.secondary)
                 }
                 .width(90)
-                TableColumn("Energy Impact (approx.)") { p in
+                TableColumn("Energy Impact") { p in
                     HStack(spacing: 8) {
-                        ProgressView(value: min(1, p.energyScore / maxScore))
+                        ProgressView(value: min(1, p.energyImpact / maxScore))
                             .frame(width: 60)
-                        Text(String(format: "%.1f", p.energyScore * 100))
+                        Text(String(format: "%.1f", p.energyImpact))
                             .monospacedDigit()
                     }
                 }
@@ -46,14 +46,14 @@ struct EnergyView: View {
     }
 
     private var maxScore: Double {
-        max(0.01, monitor.processes.first?.energyScore ?? 0.01)
+        max(1, monitor.processes.first?.energyImpact ?? 1)
     }
 
     private var disclaimer: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "info.circle")
                 .foregroundStyle(.secondary)
-            Text("A relative estimate from CPU time and wakeups for your own apps. It excludes GPU, display, and network, and can’t see other users’ processes or the kernel — so it is **not** Activity Monitor’s Energy Impact. Use it to spot which of your apps is working hardest.")
+            Text("Energy Impact uses macOS’s own per-model energy coefficients (CPU weighted by QoS, wakeups, and disk I/O) on Activity Monitor’s scale. It omits per-process network (which needs elevated privileges) and covers your own apps only, so it can differ slightly from Activity Monitor’s exact figure.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

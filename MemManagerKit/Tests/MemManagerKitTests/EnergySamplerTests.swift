@@ -25,14 +25,31 @@ final class EnergySamplerTests: XCTestCase {
             // Too few same-user processes to assert ordering — not a failure.
             return
         }
-        let scores = rows.map(\.energyScore)
+        let scores = rows.map(\.energyImpact)
         XCTAssertEqual(scores, scores.sorted(by: >))
         // Scores and derived fields are non-negative.
         for r in rows {
-            XCTAssertGreaterThanOrEqual(r.energyScore, 0)
+            XCTAssertGreaterThanOrEqual(r.energyImpact, 0)
             XCTAssertGreaterThanOrEqual(r.cpuCores, 0)
             XCTAssertGreaterThanOrEqual(r.wakeupsPerSecond, 0)
         }
+    }
+
+    func testCoefficientsLoadWithSaneValues() {
+        let c = EnergyCoefficients.load()
+        // CPU is the reference weight; wakeups/disk are small positive; background ≤ default.
+        XCTAssertGreaterThan(c.cpuTime, 0)
+        XCTAssertGreaterThan(c.cpuWakeups, 0)
+        XCTAssertLessThanOrEqual(c.qosBackground, c.qosDefault)
+        XCTAssertGreaterThanOrEqual(c.gpuTime, 0)
+    }
+
+    func testFallbackMatchesDocumentedDefaults() {
+        let f = EnergyCoefficients.fallback
+        XCTAssertEqual(f.cpuTime, 1)
+        XCTAssertEqual(f.cpuWakeups, 2.0e-4, accuracy: 1e-12)
+        XCTAssertEqual(f.qosBackground, 0.8, accuracy: 1e-9)
+        XCTAssertFalse(f.loadedFromDisk)
     }
 
     func testLimitIsRespected() {

@@ -50,6 +50,14 @@ typedef struct {
     uint64_t idle_wkups;       /* ri_pkg_idle_wkups */
     uint64_t diskio_read;      /* ri_diskio_bytesread */
     uint64_t diskio_written;   /* ri_diskio_byteswritten */
+    /* Per-QoS CPU time (ns), for Activity Monitor's QoS-weighted energy term. Sums to ~cpu_time. */
+    uint64_t cpu_qos_default;
+    uint64_t cpu_qos_maintenance;
+    uint64_t cpu_qos_background;
+    uint64_t cpu_qos_utility;
+    uint64_t cpu_qos_legacy;
+    uint64_t cpu_qos_user_initiated;
+    uint64_t cpu_qos_user_interactive;
     char     name[256];
 } cs_proc_info_t;
 

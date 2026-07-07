@@ -108,6 +108,13 @@ int cs_list_processes(cs_proc_info_t *out, int capacity) {
         info.idle_wkups = ri.ri_pkg_idle_wkups;
         info.diskio_read = ri.ri_diskio_bytesread;
         info.diskio_written = ri.ri_diskio_byteswritten;
+        info.cpu_qos_default = ri.ri_cpu_time_qos_default;
+        info.cpu_qos_maintenance = ri.ri_cpu_time_qos_maintenance;
+        info.cpu_qos_background = ri.ri_cpu_time_qos_background;
+        info.cpu_qos_utility = ri.ri_cpu_time_qos_utility;
+        info.cpu_qos_legacy = ri.ri_cpu_time_qos_legacy;
+        info.cpu_qos_user_initiated = ri.ri_cpu_time_qos_user_initiated;
+        info.cpu_qos_user_interactive = ri.ri_cpu_time_qos_user_interactive;
         info.name[0] = '\0';
         proc_name(pid, info.name, (uint32_t)sizeof(info.name));
         out[n++] = info;
