@@ -9,13 +9,16 @@ struct MemManagerApp: App {
         Window("MemManager", id: "main") {
             RootView(monitor: monitor, helper: helper)
                 .frame(minWidth: 720, minHeight: 520)
-                .onAppear { monitor.start() }
+                .windowActivity { active in
+                    active ? monitor.activate(.window) : monitor.deactivate(.window)
+                }
         }
         .defaultSize(width: 860, height: 620)
 
         MenuBarExtra {
             MenuBarContent(monitor: monitor, helper: helper)
-                .onAppear { monitor.start() }
+                .onAppear { monitor.activate(.popover) }
+                .onDisappear { monitor.deactivate(.popover) }
         } label: {
             MenuBarLabel(monitor: monitor)
         }

@@ -19,6 +19,17 @@ final class MemoryMonitor: ObservableObject {
     private var timer: Timer?
     private var tick = 0
 
+    /// A view that needs live data. The menu-bar *label* is always visible, so we never
+    /// fully stop — but with no window/popover watching we drop to a slow, memory-only
+    /// cadence (the label only shows used%). Sampling and process enumeration are the
+    /// expensive parts, so we gate those on there being a real consumer.
+    enum Consumer { case window, popover }
+    private var consumers: Set<Consumer> = []
+
+    /// A window or popover is watching → fast cadence + process enumeration.
+    private var foreground: Bool { !consumers.isEmpty }
+    private var interval: TimeInterval { foreground ? 2.0 : 5.0 }
+
     init() {
         snapshot = memReader.snapshot()
         _ = cpuSampler.sample()   // establish CPU baseline
@@ -26,28 +37,49 @@ final class MemoryMonitor: ObservableObject {
         uptime = SystemInfo.uptime()
     }
 
-    func start() {
-        guard timer == nil else { return }
-        let t = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+    /// Register a live-data consumer (idempotent). Starts the timer if needed and
+    /// re-schedules at the faster cadence when the first window/popover appears.
+    func activate(_ consumer: Consumer) {
+        let wasForeground = foreground
+        consumers.insert(consumer)
+        if timer == nil || foreground != wasForeground {
+            tick = 0                 // refresh processes promptly on the next tick
+            scheduleTimer()
         }
-        RunLoop.main.add(t, forMode: .common)   // keep updating during window drags
-        timer = t
     }
 
-    func stop() {
+    /// Deregister a consumer. Keeps a slow timer alive for the always-visible menu-bar
+    /// label, but re-schedules at the idle cadence once no window/popover is watching.
+    func deactivate(_ consumer: Consumer) {
+        let wasForeground = foreground
+        consumers.remove(consumer)
+        if foreground != wasForeground {
+            scheduleTimer()
+        }
+    }
+
+    private func scheduleTimer() {
         timer?.invalidate()
-        timer = nil
+        let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+        t.tolerance = interval * 0.1   // let the OS coalesce our wakeup with others
+        RunLoop.main.add(t, forMode: .common)   // keep updating during window drags
+        timer = t
+        refresh()   // immediate update so a freshly-opened view isn't stale
     }
 
     private func refresh() {
         snapshot = memReader.snapshot()
         cpu = cpuSampler.sample()
         uptime = SystemInfo.uptime()
-        if tick % 2 == 0 {
-            topProcesses = procReader.topConsumers(limit: 8)
+        // Process enumeration is the heavy part — only when a window/popover is watching.
+        if foreground {
+            if tick % 2 == 0 {
+                topProcesses = procReader.topConsumers(limit: 8)
+            }
+            tick += 1
         }
-        tick += 1
     }
 
     // MARK: - Free Up Memory
