@@ -39,10 +39,17 @@ typedef struct {
 /* Read a single memory snapshot. Cheap; safe to poll on a timer. */
 cs_memory_snapshot_t cs_read_memory(void);
 
-/* Per-process memory footprint. */
+/* Per-process memory footprint plus the cumulative counters that feed an energy estimate.
+ * Counters are monotonic since process start; sample twice and diff to get per-interval use.
+ * All from proc_pid_rusage(RUSAGE_INFO_V4) — same-user processes only, no root needed. */
 typedef struct {
     int32_t  pid;
-    uint64_t phys_footprint;   /* proc_pid_rusage ri_phys_footprint == Activity Monitor "Memory" */
+    uint64_t phys_footprint;   /* ri_phys_footprint == Activity Monitor "Memory" */
+    uint64_t cpu_time;         /* ri_user_time + ri_system_time (mach ticks; == ns on Intel) */
+    uint64_t interrupt_wkups;  /* ri_interrupt_wkups */
+    uint64_t idle_wkups;       /* ri_pkg_idle_wkups */
+    uint64_t diskio_read;      /* ri_diskio_bytesread */
+    uint64_t diskio_written;   /* ri_diskio_byteswritten */
     char     name[256];
 } cs_proc_info_t;
 

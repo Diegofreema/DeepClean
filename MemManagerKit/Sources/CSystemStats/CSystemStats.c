@@ -94,15 +94,20 @@ int cs_list_processes(cs_proc_info_t *out, int capacity) {
             continue;
         }
 
-        struct rusage_info_v2 ri;
+        struct rusage_info_v4 ri;
         /* Fails for processes owned by other users without privilege; skip those. */
-        if (proc_pid_rusage(pid, RUSAGE_INFO_V2, (rusage_info_t *)&ri) != 0) {
+        if (proc_pid_rusage(pid, RUSAGE_INFO_V4, (rusage_info_t *)&ri) != 0) {
             continue;
         }
 
         cs_proc_info_t info;
         info.pid = pid;
         info.phys_footprint = ri.ri_phys_footprint;
+        info.cpu_time = ri.ri_user_time + ri.ri_system_time;
+        info.interrupt_wkups = ri.ri_interrupt_wkups;
+        info.idle_wkups = ri.ri_pkg_idle_wkups;
+        info.diskio_read = ri.ri_diskio_bytesread;
+        info.diskio_written = ri.ri_diskio_byteswritten;
         info.name[0] = '\0';
         proc_name(pid, info.name, (uint32_t)sizeof(info.name));
         out[n++] = info;
