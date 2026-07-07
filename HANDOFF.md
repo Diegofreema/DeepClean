@@ -6,6 +6,8 @@ dropped**. Honest-observability product direction (no fake "boost" claims).
 
 - **Approved plan:** `/Users/mac/.claude/plans/deep-research-on-the-fluttering-hopcroft.md`
 - **Full architecture/plan:** `IMPLEMENTATION_PLAN.md` (broader, pre-scoping)
+- **Next upgrade spec:** `BATTERY_AND_DASHBOARD_SPEC.md` (battery reader, per-app energy,
+  app self-efficiency, VM-reporting polish, overview dashboard — cited, step-by-step)
 - **Code:** `MemManagerKit/` (Swift package)
 - **Last verified on:** Intel Mac, macOS 26.5.1, Swift 6.2, `2026-07-06`
 
