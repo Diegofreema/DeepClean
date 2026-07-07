@@ -13,11 +13,17 @@ final class MemoryMonitor: ObservableObject {
     @Published private(set) var cpu: CPUSample?
     @Published private(set) var uptime: TimeInterval = 0
 
+    /// Set the instant memory pressure escalates to warning/critical, so the UI can react
+    /// immediately instead of waiting for the next poll. Cleared when pressure returns to
+    /// normal.
+    @Published private(set) var pressureSpikedAt: Date?
+
     private let memReader = MemoryReader()
     private let procReader = ProcessMemoryReader()
     private let cpuSampler = CPUSampler()
     private var timer: Timer?
     private var tick = 0
+    private var pressureSource: DispatchSourceMemoryPressure?
 
     /// A view that needs live data. The menu-bar *label* is always visible, so we never
     /// fully stop — but with no window/popover watching we drop to a slow, memory-only
@@ -35,6 +41,26 @@ final class MemoryMonitor: ObservableObject {
         _ = cpuSampler.sample()   // establish CPU baseline
         topProcesses = procReader.topConsumers(limit: 8)
         uptime = SystemInfo.uptime()
+        startPressureSource()
+    }
+
+    /// Event-driven pressure notifications (no polling) so warning/critical transitions are
+    /// reflected instantly, independent of the sampling cadence.
+    private func startPressureSource() {
+        let source = DispatchSource.makeMemoryPressureSource(
+            eventMask: [.normal, .warning, .critical], queue: .main)
+        source.setEventHandler { [weak self] in
+            guard let self else { return }
+            let data = source.data
+            if data.contains(.warning) || data.contains(.critical) {
+                self.pressureSpikedAt = Date()
+            } else {
+                self.pressureSpikedAt = nil
+            }
+            self.refresh()   // pull a fresh snapshot immediately on transition
+        }
+        source.resume()
+        pressureSource = source
     }
 
     /// Register a live-data consumer (idempotent). Starts the timer if needed and

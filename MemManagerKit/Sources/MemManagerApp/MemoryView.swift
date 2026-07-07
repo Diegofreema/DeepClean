@@ -25,6 +25,8 @@ struct MemoryView: View {
                         LegendRow(color: MemColor.compressed, label: "Compressed", value: snap.compressed)
                         LegendRow(color: MemColor.swap, label: "Swap Used", value: snap.swapUsed)
                     }
+
+                    honestNote
                 }
                 .padding(16)
                 .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
@@ -36,7 +38,7 @@ struct MemoryView: View {
                     StatCard(title: "Memory Used", value: ByteFormat.string(snap.used),
                              caption: String(format: "%.0f%% of RAM", snap.usedFraction * 100))
                     StatCard(title: "Swap Used", value: ByteFormat.string(snap.swapUsed),
-                             caption: snap.swapUsed == 0 ? "none" : "on disk",
+                             caption: swapCaption,
                              tint: snap.swapUsed > 0 ? .orange : .primary)
                 }
 
@@ -48,6 +50,26 @@ struct MemoryView: View {
         .sheet(isPresented: $showFreeSheet) {
             FreeMemorySheet(monitor: monitor, helper: helper)
         }
+    }
+
+    private var swapCaption: String {
+        guard snap.swapUsed > 0 else { return "none" }
+        return snap.swapEncrypted ? "on disk · encrypted" : "on disk"
+    }
+
+    /// A one-liner that reframes the breakdown honestly: pressure is the health signal,
+    /// cached files are reclaimable, and compression is the system working as intended.
+    private var honestNote: some View {
+        let ratio = snap.compressionRatio.map { String(format: "%.1f×", $0) }
+        return Text(
+            ratio != nil
+            ? "Cached Files are reclaimable instantly. Compression is holding memory at \(ratio!) — the system shrinking idle data rather than swapping. Memory pressure, not free space, is the health signal."
+            : "Cached Files are reclaimable instantly, so high “used” is normal. Memory pressure, not free space, is the health signal."
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 2)
     }
 
     private var header: some View {

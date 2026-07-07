@@ -22,6 +22,7 @@ typedef struct {
     uint64_t wire_count;             /* never paged out */
     uint64_t speculative_count;      /* speculatively read-ahead */
     uint64_t compressor_page_count;  /* pages held by the memory compressor */
+    uint64_t uncompressed_pages;     /* logical pages currently in the compressor */
     uint64_t purgeable_count;        /* volatile, discardable */
     uint64_t internal_page_count;    /* anonymous (app) memory */
     uint64_t external_page_count;    /* file-backed (cached files) */
@@ -29,6 +30,7 @@ typedef struct {
     uint64_t total_memory;           /* hw.memsize, bytes */
     uint64_t swap_total;             /* vm.swapusage total, bytes */
     uint64_t swap_used;              /* vm.swapusage used, bytes */
+    int32_t  swap_encrypted;         /* 1 = swap is encrypted (macOS default) */
 
     int32_t  pressure_level;         /* 1 normal, 2 warn, 4 critical, 0 unknown */
     int32_t  ok;                     /* 1 = host_statistics64 succeeded */

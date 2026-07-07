@@ -39,12 +39,14 @@ public struct MemorySnapshot: Sendable, Equatable {
     public let wired: UInt64
     public let speculative: UInt64
     public let compressed: UInt64
+    public let uncompressed: UInt64   // logical bytes currently held in the compressor
     public let purgeable: UInt64
     public let appMemory: UInt64      // internal − purgeable, clamped ≥ 0
     public let cachedFiles: UInt64    // external + purgeable
 
     public let swapTotal: UInt64
     public let swapUsed: UInt64
+    public let swapEncrypted: Bool
     public let pressure: MemoryPressure
 
     /// False when `host_statistics64` failed (all page counts are then zero).
@@ -56,6 +58,12 @@ public struct MemorySnapshot: Sendable, Equatable {
     /// Fraction of physical RAM in `used` (0...1).
     public var usedFraction: Double {
         total > 0 ? min(1.0, Double(used) / Double(total)) : 0
+    }
+
+    /// How much the compressor is shrinking what it holds, e.g. 2.3 means 2.3 GB of data
+    /// squeezed into 1 GB of RAM. `nil` when nothing is compressed.
+    public var compressionRatio: Double? {
+        compressed > 0 ? Double(uncompressed) / Double(compressed) : nil
     }
 
     init(_ c: cs_memory_snapshot_t) {
@@ -70,6 +78,7 @@ public struct MemorySnapshot: Sendable, Equatable {
         self.wired = bytes(c.wire_count)
         self.speculative = bytes(c.speculative_count)
         self.compressed = bytes(c.compressor_page_count)
+        self.uncompressed = bytes(c.uncompressed_pages)
         self.purgeable = bytes(c.purgeable_count)
 
         let internalBytes = bytes(c.internal_page_count)
@@ -79,6 +88,7 @@ public struct MemorySnapshot: Sendable, Equatable {
 
         self.swapTotal = c.swap_total
         self.swapUsed = c.swap_used
+        self.swapEncrypted = c.swap_encrypted == 1
         self.pressure = MemoryPressure(raw: c.pressure_level)
         self.isValid = c.ok == 1
     }

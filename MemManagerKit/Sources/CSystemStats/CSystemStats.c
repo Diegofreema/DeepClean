@@ -39,6 +39,7 @@ cs_memory_snapshot_t cs_read_memory(void) {
         s.wire_count = vm.wire_count;
         s.speculative_count = vm.speculative_count;
         s.compressor_page_count = vm.compressor_page_count;
+        s.uncompressed_pages = vm.total_uncompressed_pages_in_compressor;
         s.purgeable_count = vm.purgeable_count;
         s.internal_page_count = vm.internal_page_count;
         s.external_page_count = vm.external_page_count;
@@ -54,6 +55,7 @@ cs_memory_snapshot_t cs_read_memory(void) {
     if (sysctlbyname("vm.swapusage", &sw, &sw_len, NULL, 0) == 0) {
         s.swap_total = sw.xsu_total;
         s.swap_used = sw.xsu_used;
+        s.swap_encrypted = sw.xsu_encrypted ? 1 : 0;
     }
 
     int level = 0;

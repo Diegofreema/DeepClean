@@ -82,6 +82,10 @@ row("used", snap.used)
 row("  app memory", snap.appMemory)
 row("  wired", snap.wired)
 row("  compressed", snap.compressed)
+if let ratio = snap.compressionRatio {
+    print(String(format: "    compression:   %.2fx (%@ logical)",
+                 ratio, ByteFormat.string(snap.uncompressed)))
+}
 print("")
 row("cached files", snap.cachedFiles)
 row("free", snap.free)
@@ -93,6 +97,7 @@ print("")
 print("Swap")
 row("swap used", snap.swapUsed)
 row("swap total", snap.swapTotal)
+print("  encrypted:       \(snap.swapEncrypted)")
 print("")
 print(String(format: "  used fraction:   %.1f%%", snap.usedFraction * 100))
 

@@ -32,6 +32,23 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertLessThanOrEqual(snap.usedFraction, 1)
     }
 
+    func testCompressionRatioIsNilOrPlausible() {
+        let snap = MemoryReader().snapshot()
+        if let ratio = snap.compressionRatio {
+            // Compressor always stores at least as much as it occupies.
+            XCTAssertGreaterThanOrEqual(ratio, 1.0)
+            XCTAssertGreaterThan(snap.uncompressed, 0)
+            XCTAssertGreaterThan(snap.compressed, 0)
+        } else {
+            XCTAssertEqual(snap.compressed, 0)
+        }
+    }
+
+    func testSwapUsedNotAboveTotal() {
+        let snap = MemoryReader().snapshot()
+        XCTAssertLessThanOrEqual(snap.swapUsed, snap.swapTotal == 0 ? .max : snap.swapTotal)
+    }
+
     func testCPUSamplerBaselineThenDelta() {
         let sampler = CPUSampler()
         XCTAssertNil(sampler.sample(), "First call is a baseline and must return nil")
