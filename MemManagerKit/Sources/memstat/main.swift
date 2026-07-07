@@ -4,6 +4,35 @@ import MemManagerKit
 // Verification CLI: prints the memory breakdown so it can be diffed against `vm_stat`,
 // `sysctl vm.swapusage`, and Activity Monitor on the same machine.
 // `memstat scan <path>` prints a disk-usage breakdown diffable against `du -sh`.
+// `memstat battery` prints battery state diffable against `pmset -g batt` / coconutBattery.
+
+if CommandLine.arguments.count >= 2, CommandLine.arguments[1] == "battery" {
+    let b = BatteryReader().snapshot()
+    print("Battery")
+    print("  present:         \(b.isPresent)")
+    print("  low power mode:  \(b.lowPowerMode)")
+    guard b.isPresent else {
+        print("  (no internal battery on this machine)")
+        exit(0)
+    }
+    print("  charge:          \(b.percent)%")
+    print("  charging:        \(b.isCharging)")
+    print("  power source:    \(b.isACPowered ? "AC" : "Battery")")
+    if let m = b.timeToEmpty { print("  time to empty:   \(m / 60)h \(m % 60)m") }
+    if let m = b.timeToFull  { print("  time to full:    \(m / 60)h \(m % 60)m") }
+    func line(_ label: String, _ value: String?) {
+        if let value { print("  \(label.padding(toLength: 16, withPad: " ", startingAt: 0)) \(value)") }
+    }
+    line("cycle count", b.cycleCount.map(String.init))
+    line("design cap", b.designCapacity.map { "\($0) mAh" })
+    line("full charge", b.fullChargeCapacity.map { "\($0) mAh" })
+    line("health (raw)", b.healthPercent.map { "\($0)%" })
+    line("condition", b.condition)
+    line("temperature", b.temperature.map { String(format: "%.1f °C", $0) })
+    line("voltage", b.voltage.map { String(format: "%.2f V", $0) })
+    line("amperage", b.amperage.map { "\($0) mA" })
+    exit(0)
+}
 
 if CommandLine.arguments.count >= 2, CommandLine.arguments[1] == "scan" {
     let path = CommandLine.arguments.count >= 3

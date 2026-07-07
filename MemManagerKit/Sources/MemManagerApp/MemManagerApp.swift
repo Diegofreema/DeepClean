@@ -30,17 +30,20 @@ struct RootView: View {
     @ObservedObject var monitor: MemoryMonitor
     @ObservedObject var helper: HelperManager
     @StateObject private var diskScan = DiskScanModel()
+    @StateObject private var battery = BatteryMonitor()
     @State private var selection: Panel = .memory
 
     enum Panel: String, CaseIterable, Identifiable {
         case memory = "Memory"
         case processes = "Processes"
+        case battery = "Battery"
         case space = "Disk Space"
         var id: String { rawValue }
         var symbol: String {
             switch self {
             case .memory: return "memorychip"
             case .processes: return "list.bullet.rectangle"
+            case .battery: return "battery.100percent"
             case .space: return "internaldrive"
             }
         }
@@ -61,6 +64,7 @@ struct RootView: View {
             switch selection {
             case .memory: MemoryView(monitor: monitor, helper: helper)
             case .processes: ProcessListView(monitor: monitor)
+            case .battery: BatteryView(monitor: battery)
             case .space: SpaceView(model: diskScan)
             }
         }
