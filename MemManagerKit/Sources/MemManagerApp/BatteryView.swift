@@ -17,7 +17,9 @@ struct BatteryView: View {
             }
         }
         .navigationTitle("Battery")
-        .onAppear { monitor.activate() }
+        // .task, not .onAppear — activate()'s @Published writes must not run inside the
+        // sidebar click's NSTableView delegate callback (reentrancy assert on recent macOS).
+        .task { if !Task.isCancelled { monitor.activate() } }
         .onDisappear { monitor.deactivate() }
     }
 

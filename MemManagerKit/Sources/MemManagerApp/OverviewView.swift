@@ -33,7 +33,10 @@ struct OverviewView: View {
             .padding(20)
         }
         .navigationTitle("Overview")
-        .onAppear {
+        // .task, not .onAppear — activate()'s @Published writes must not run inside the
+        // sidebar click's NSTableView delegate callback (reentrancy assert on recent macOS).
+        .task {
+            guard !Task.isCancelled else { return }
             battery.activate()
             volume = VolumeInfo.containing(FileManager.default.homeDirectoryForCurrentUser)
         }
